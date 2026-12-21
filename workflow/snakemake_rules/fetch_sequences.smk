@@ -275,22 +275,24 @@ rule transform_rki_data_to_ndjson:
 # Only include rules to fetch from S3 if S3 config params are provided
 if config.get("s3_dst") and config.get("s3_src"):
 
+    # Always fetch COG-UK files from S3 since the upstream files are no longer
+    # updated as of 09 Feb 2026.
+    # See <https://github.com/nextstrain/ncov-ingest/issues/555>
+    ruleorder: fetch_cog_uk_accessions_from_s3 > fetch_cog_uk_accessions
+    ruleorder: fetch_cog_uk_metadata_from_s3 > uncompress_cog_uk_metadata
+
     # Set ruleorder since these fetch rules have the same output
     # Fetch directly from databases when `fetch_from_database=True`
     # or else fetch files from AWS S3 buckets
     if config.get("fetch_from_database", False):
         ruleorder: extract_ncbi_dataset_biosample > fetch_biosample_from_s3
         ruleorder: transform_rki_data_to_ndjson > fetch_rki_ndjson_from_s3
-        ruleorder: fetch_cog_uk_accessions > fetch_cog_uk_accessions_from_s3
-        ruleorder: fetch_cog_uk_metadata > compress_cog_uk_metadata
         ruleorder: uncompress_cog_uk_metadata > fetch_cog_uk_metadata_from_s3
         ruleorder: create_genbank_ndjson > fetch_main_ndjson_from_s3
         ruleorder: concatenate_gisaid_ndjsons > fetch_main_ndjson_from_s3
     else:
         ruleorder: fetch_rki_ndjson_from_s3 > transform_rki_data_to_ndjson
         ruleorder: fetch_biosample_from_s3 > extract_ncbi_dataset_biosample
-        ruleorder: fetch_cog_uk_accessions_from_s3 > fetch_cog_uk_accessions
-        ruleorder: fetch_cog_uk_metadata_from_s3 > uncompress_cog_uk_metadata
         ruleorder: compress_cog_uk_metadata > fetch_cog_uk_metadata
         ruleorder: fetch_main_ndjson_from_s3 > create_genbank_ndjson
         ruleorder: fetch_main_ndjson_from_s3 > concatenate_gisaid_ndjsons
